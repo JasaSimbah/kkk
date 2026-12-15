@@ -27,12 +27,10 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Build APK
+      - name: Create Icon and Web Redirect
         run: |
-          set -e
           python3 -m pip install --break-system-packages --quiet pillow || sudo apt-get update && sudo apt-get install -y python3-pil
-
-          python3 - << 'PYEOF'
+          python3 -c '
           from PIL import Image, ImageDraw
           img = Image.new("RGBA", (512, 512), (37, 99, 235, 255))
           draw = ImageDraw.Draw(img)
@@ -40,69 +38,35 @@ jobs:
           draw.ellipse((135, 300, 205, 370), fill=(15, 23, 42, 255))
           draw.ellipse((307, 300, 377, 370), fill=(15, 23, 42, 255))
           img.save("icon.png", "PNG")
-          PYEOF
-
-          npm install -g cordova
+          '
           mkdir -p www
+          printf '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Kerjo</title></head><body style="font-family:sans-serif;text-align:center;padding:40px;"><h3>Membuka http://localhost:8080...</h3><script>setTimeout(function(){window.location.replace("http://localhost:8080");},800);</script></body></html>' > www/index.html
 
-          cat << 'EOF' > www/index.html
-          <!DOCTYPE html>
-          <html lang="id">
-          <head>
-            <meta charset="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>Kerjo</title>
-          </head>
-          <body style="font-family:sans-serif;text-align:center;padding:40px;">
-            <h3>Membuka http://localhost:8080...</h3>
-            <script>
-              setTimeout(function () {
-                window.location.replace('http://localhost:8080');
-              }, 800);
-            </script>
-          </body>
-          </html>
-          EOF
-
+      - name: Build Cordova APK
+        run: |
+          npm install -g cordova
           cordova platform add android
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /g' platforms/android/app/src/main/AndroidManifest.xml
-
-          cat << 'JS' > patch.js
+          node -e '
           const fs = require("fs");
-          const path = "platforms/android/app/src/main/java/com/kerjo/localhost/MainActivity.java";
-          if (fs.existsSync(path)) {
-            let code = fs.readFileSync(path, "utf8");
-            if (!code.includes("android.Manifest")) {
-              code = code.replace(
-                "import org.apache.cordova.*;",
-                "import org.apache.cordova.*;\nimport android.Manifest;\nimport android.content.pm.PackageManager;\nimport android.os.Build;\nimport android.os.Bundle;\nimport androidx.core.app.ActivityCompat;\nimport androidx.core.content.ContextCompat;"
-              );
+          const p = "platforms/android/app/src/main/java/com/kerjo/localhost/MainActivity.java";
+          if (fs.existsSync(p)) {
+            let s = fs.readFileSync(p, "utf8");
+            if (!s.includes("android.Manifest")) {
+              s = s.replace("import org.apache.cordova.*;", "import org.apache.cordova.*;\nimport android.Manifest;\nimport android.content.pm.PackageManager;\nimport android.os.Build;\nimport android.os.Bundle;\nimport androidx.core.app.ActivityCompat;\nimport androidx.core.content.ContextCompat;");
             }
-            if (!code.includes("Manifest.permission.CAMERA")) {
-              code = code.replace(
-                /public void onCreate\(Bundle savedInstanceState\)\s*\{\s*super\.onCreate\(savedInstanceState\);/,
-                `public void onCreate(Bundle savedInstanceState)
-    {
-        super.onCreate(savedInstanceState);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 101);
+            if (!s.includes("Manifest.permission.CAMERA")) {
+              s = s.replace("super.onCreate(savedInstanceState);", "super.onCreate(savedInstanceState);\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {\n            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {\n                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 101);\n            }\n        }");
             }
-        }`
-              );
-            }
-            fs.writeFileSync(path, code, "utf8");
+            fs.writeFileSync(p, s, "utf8");
           }
-          JS
-
-          node patch.js
+          '
           cordova build android
 
-      - name: Rename APK to kerjo.apk
+      - name: Rename and Upload APK
         run: |
           cp platforms/android/app/build/outputs/apk/debug/app-debug.apk kerjo.apk
-
-      - name: Upload kerjo.apk
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: kerjo-apk
