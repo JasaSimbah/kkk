@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.kerjo.localhost" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>Kerjo</name>
+    <description>Aplikasi pembuka localhost:8080 dengan akses kamera</description>
+    <author email="dev@kerjo.com" href="http://localhost:8080">Kerjo Dev</author>
+
+    <content src="http://localhost:8080" />
+
+    <access origin="*" />
+    <allow-navigation href="http://localhost:8080/*" />
+    <allow-navigation href="http://127.0.0.1:8080/*" />
+    <allow-navigation href="http://*/*" />
+    <allow-navigation href="https://*/*" />
+
+    <platform name="android">
+        <icon src="icon.png" />
+        <preference name="AndroidInsecureFileModeEnabled" value="true" />
+        <preference name="LoadUrlTimeoutValue" value="60000" />
+
+        <config-file target="app/src/main/AndroidManifest.xml" parent="/*">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+            <uses-permission android:name="android.permission.CAMERA" />
+            <uses-permission android:name="android.permission.RECORD_AUDIO" />
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+            <uses-feature android:name="android.hardware.camera" android:required="false" />
+            <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+        </config-file>
+    </platform>
+</widget>
