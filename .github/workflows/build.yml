@@ -104,56 +104,56 @@ jobs:
           mkdir -p www
 
           cat << 'EOF' > www/index.html
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kerjo - localhost:8080</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      background: #111827;
-      color: #f9fafb;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
-      text-align: center;
-    }
-    button {
-      margin-top: 16px;
-      padding: 10px 18px;
-      border: 0;
-      border-radius: 8px;
-      background: #ea580c;
-      color: #fff;
-      font-size: 15px;
-    }
-  </style>
-</head>
-<body>
-  <h2>Menghubungkan ke http://localhost:8080...</h2>
-  <p>Pastikan server lokal di port 8080 sudah aktif di perangkat ini.</p>
-  <button onclick="window.location.href='http://localhost:8080'">Coba Buka Ulang</button>
-  <script>
-    setTimeout(function () {
-      window.location.replace('http://localhost:8080');
-    }, 1000);
-  </script>
-</body>
-</html>
-EOF
+          <!DOCTYPE html>
+          <html lang="id">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>Kerjo - localhost:8080</title>
+            <style>
+              body {
+                font-family: sans-serif;
+                background: #111827;
+                color: #f9fafb;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                margin: 0;
+                padding: 20px;
+                text-align: center;
+              }
+              button {
+                margin-top: 16px;
+                padding: 10px 18px;
+                border: 0;
+                border-radius: 8px;
+                background: #ea580c;
+                color: #fff;
+                font-size: 15px;
+              }
+            </style>
+          </head>
+          <body>
+            <h2>Menghubungkan ke http://localhost:8080...</h2>
+            <p>Pastikan server lokal di port 8080 sudah aktif di perangkat ini.</p>
+            <button onclick="window.location.href='http://localhost:8080'">Coba Buka Ulang</button>
+            <script>
+              setTimeout(function () {
+                window.location.replace('http://localhost:8080');
+              }, 1000);
+            </script>
+          </body>
+          </html>
+          EOF
 
           cordova platform add android
           cordova plugin add cordova-plugin-camera
 
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /g' platforms/android/app/src/main/AndroidManifest.xml
 
-          node -e '
+          cat << 'JS' > patch.js
           const fs = require("fs");
           const path = "platforms/android/app/src/main/java/com/kerjo/localhost/MainActivity.java";
 
@@ -165,15 +165,15 @@ EOF
           let code = fs.readFileSync(path, "utf8");
 
           const importsToAdd = `
-import android.Manifest;
-import android.content.pm.PackageManager;
-import android.os.Build;
-import android.os.Bundle;
-import android.webkit.PermissionRequest;
-import android.webkit.WebChromeClient;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
-`;
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          `;
 
           if (!code.includes("android.webkit.PermissionRequest")) {
             code = code.replace(
@@ -183,33 +183,33 @@ import androidx.core.content.ContextCompat;
           }
 
           const cameraSetupBlock = `
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 101);
-            }
-        }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 101);
+                      }
+                  }
 
-        if (appView != null && appView.getEngine() != null) {
-            appView.getEngine().getView().setWebChromeClient(new WebChromeClient() {
-                @Override
-                public void onPermissionRequest(final PermissionRequest request) {
-                    runOnUiThread(() -> {
-                        java.util.List<String> granted = new java.util.ArrayList<>();
-                        for (String res : request.getResources()) {
-                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
-                                granted.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
-                            }
-                        }
-                        if (!granted.isEmpty()) {
-                            request.grant(granted.toArray(new String[0]));
-                        } else {
-                            request.deny();
-                        }
-                    });
-                }
-            });
-        }
-`;
+                  if (appView != null && appView.getEngine() != null) {
+                      appView.getEngine().getView().setWebChromeClient(new WebChromeClient() {
+                          @Override
+                          public void onPermissionRequest(final PermissionRequest request) {
+                              runOnUiThread(() -> {
+                                  java.util.List<String> granted = new java.util.ArrayList<>();
+                                  for (String res : request.getResources()) {
+                                      if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                                          granted.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                                      }
+                                  }
+                                  if (!granted.isEmpty()) {
+                                      request.grant(granted.toArray(new String[0]));
+                                  } else {
+                                      request.deny();
+                                  }
+                              });
+                          }
+                      });
+                  }
+          `;
 
           if (!code.includes("onPermissionRequest")) {
             code = code.replace(
@@ -219,8 +219,9 @@ import androidx.core.content.ContextCompat;
           }
 
           fs.writeFileSync(path, code, "utf8");
-          '
+          JS
 
+          node patch.js
           cordova build android
 
       - name: Rename APK to kerjo.apk
