@@ -27,79 +27,18 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Generate Car Icon & Build APK
+      - name: Build APK
         run: |
           set -e
           python3 -m pip install --break-system-packages --quiet pillow || sudo apt-get update && sudo apt-get install -y python3-pil
 
           python3 - << 'PYEOF'
-          import math
           from PIL import Image, ImageDraw
-
-          size = 512
-          img = Image.new("RGBA", (size, size), (24, 24, 27, 255))
+          img = Image.new("RGBA", (512, 512), (37, 99, 235, 255))
           draw = ImageDraw.Draw(img)
-
-          for y in range(size):
-              t = y / (size - 1)
-              r = int(234 * (1 - t) + 153 * t)
-              g = int(88 * (1 - t) + 27 * t)
-              b = int(12 * (1 - t) + 27 * t)
-              draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
-
-          draw.ellipse((78, 355, 434, 395), fill=(0, 0, 0, 95))
-          draw.rounded_rectangle((56, 376, 456, 386), radius=5, fill=(254, 240, 138, 170))
-
-          draw.polygon(
-              [(145, 255), (188, 168), (326, 168), (376, 255)],
-              fill=(220, 38, 38, 255)
-          )
-          draw.line([(194, 174), (320, 174)], fill=(252, 165, 165, 255), width=5)
-
-          draw.polygon(
-              [(162, 246), (195, 184), (252, 184), (252, 246)],
-              fill=(15, 23, 42, 255)
-          )
-          draw.polygon(
-              [(264, 246), (264, 184), (318, 184), (354, 246)],
-              fill=(15, 23, 42, 255)
-          )
-
-          draw.line([(182, 242), (214, 188)], fill=(148, 163, 184, 130), width=6)
-          draw.line([(280, 242), (310, 188)], fill=(148, 163, 184, 130), width=6)
-
-          draw.rounded_rectangle((76, 244, 436, 336), radius=36, fill=(239, 68, 68, 255))
-          draw.line([(115, 276), (398, 276)], fill=(185, 28, 28, 255), width=4)
-          draw.line([(115, 280), (398, 280)], fill=(254, 202, 202, 160), width=2)
-
-          draw.rounded_rectangle((72, 298, 108, 334), radius=12, fill=(30, 41, 59, 255))
-          draw.rounded_rectangle((404, 298, 440, 334), radius=12, fill=(30, 41, 59, 255))
-
-          draw.rounded_rectangle((222, 260, 252, 268), radius=4, fill=(248, 250, 252, 255))
-          draw.rounded_rectangle((284, 260, 314, 268), radius=4, fill=(248, 250, 252, 255))
-
-          draw.rounded_rectangle((84, 258, 114, 286), radius=8, fill=(254, 202, 202, 255))
-          draw.rounded_rectangle((394, 256, 428, 286), radius=10, fill=(253, 224, 71, 255))
-          draw.ellipse((404, 263, 422, 280), fill=(255, 255, 255, 220))
-
-          for cx in (156, 356):
-              cy = 336
-              r_tire = 54
-              r_rim = 34
-              r_hub = 11
-
-              draw.ellipse((cx - r_tire, cy - r_tire, cx + r_tire, cy + r_tire), fill=(15, 23, 42, 255))
-              draw.ellipse((cx - r_tire + 6, cy - r_tire + 6, cx + r_tire - 6, cy + r_tire - 6), outline=(51, 65, 85, 255), width=3)
-              draw.ellipse((cx - r_rim, cy - r_rim, cx + r_rim, cy + r_rim), fill=(226, 232, 240, 255))
-
-              for i in range(5):
-                  angle = math.radians(-90 + i * 72)
-                  x2 = cx + int((r_rim - 4) * math.cos(angle))
-                  y2 = cy + int((r_rim - 4) * math.sin(angle))
-                  draw.line([(cx, cy), (x2, y2)], fill=(71, 85, 105, 255), width=6)
-
-              draw.ellipse((cx - r_hub, cy - r_hub, cx + r_hub, cy + r_hub), fill=(220, 38, 38, 255))
-
+          draw.rectangle((110, 180, 402, 332), fill=(255, 255, 255, 255))
+          draw.ellipse((135, 300, 205, 370), fill=(15, 23, 42, 255))
+          draw.ellipse((307, 300, 377, 370), fill=(15, 23, 42, 255))
           img.save("icon.png", "PNG")
           PYEOF
 
@@ -112,92 +51,48 @@ jobs:
           <head>
             <meta charset="UTF-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>Kerjo - localhost:8080</title>
-            <style>
-              body {
-                font-family: sans-serif;
-                background: #111827;
-                color: #f9fafb;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                min-height: 100vh;
-                margin: 0;
-                padding: 20px;
-                text-align: center;
-              }
-              button {
-                margin-top: 16px;
-                padding: 10px 18px;
-                border: 0;
-                border-radius: 8px;
-                background: #ea580c;
-                color: #fff;
-                font-size: 15px;
-              }
-            </style>
+            <title>Kerjo</title>
           </head>
-          <body>
-            <h2>Menghubungkan ke http://localhost:8080...</h2>
-            <p>Pastikan server lokal di port 8080 sudah aktif di perangkat ini.</p>
-            <button onclick="window.location.href='http://localhost:8080'">Coba Buka Ulang</button>
+          <body style="font-family:sans-serif;text-align:center;padding:40px;">
+            <h3>Membuka http://localhost:8080...</h3>
             <script>
               setTimeout(function () {
                 window.location.replace('http://localhost:8080');
-              }, 1000);
+              }, 800);
             </script>
           </body>
           </html>
           EOF
 
           cordova platform add android
-
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /g' platforms/android/app/src/main/AndroidManifest.xml
 
           cat << 'JS' > patch.js
           const fs = require("fs");
           const path = "platforms/android/app/src/main/java/com/kerjo/localhost/MainActivity.java";
-
-          if (!fs.existsSync(path)) {
-            console.error("MainActivity.java tidak ditemukan di:", path);
-            process.exit(1);
+          if (fs.existsSync(path)) {
+            let code = fs.readFileSync(path, "utf8");
+            if (!code.includes("android.Manifest")) {
+              code = code.replace(
+                "import org.apache.cordova.*;",
+                "import org.apache.cordova.*;\nimport android.Manifest;\nimport android.content.pm.PackageManager;\nimport android.os.Build;\nimport android.os.Bundle;\nimport androidx.core.app.ActivityCompat;\nimport androidx.core.content.ContextCompat;"
+              );
+            }
+            if (!code.includes("Manifest.permission.CAMERA")) {
+              code = code.replace(
+                /public void onCreate\(Bundle savedInstanceState\)\s*\{\s*super\.onCreate\(savedInstanceState\);/,
+                `public void onCreate(Bundle savedInstanceState)
+    {
+        super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 101);
+            }
+        }`
+              );
+            }
+            fs.writeFileSync(path, code, "utf8");
           }
-
-          let code = fs.readFileSync(path, "utf8");
-
-          const importsToAdd = `
-          import android.Manifest;
-          import android.content.pm.PackageManager;
-          import android.os.Build;
-          import android.os.Bundle;
-          import androidx.core.app.ActivityCompat;
-          import androidx.core.content.ContextCompat;
-          `;
-
-          if (!code.includes("android.Manifest")) {
-            code = code.replace(
-              "import org.apache.cordova.*;",
-              "import org.apache.cordova.*;" + importsToAdd
-            );
-          }
-
-          const cameraPermBlock = `
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                          ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 101);
-                      }
-                  }
-          `;
-
-          if (!code.includes("Manifest.permission.CAMERA")) {
-            code = code.replace(
-              /public void onCreate\(Bundle savedInstanceState\)\s*\{\s*super\.onCreate\(savedInstanceState\);/,
-              "public void onCreate(Bundle savedInstanceState)\n    {\n        super.onCreate(savedInstanceState);" + cameraPermBlock
-            );
-          }
-
-          fs.writeFileSync(path, code, "utf8");
           JS
 
           node patch.js
