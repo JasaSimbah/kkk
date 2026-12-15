@@ -27,40 +27,67 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Create Icon and Web Redirect
+      - name: Prepare Icon & Redirect
         run: |
-          python3 -m pip install --break-system-packages --quiet pillow || sudo apt-get update && sudo apt-get install -y python3-pil
-          python3 -c '
-          from PIL import Image, ImageDraw
-          img = Image.new("RGBA", (512, 512), (37, 99, 235, 255))
-          draw = ImageDraw.Draw(img)
-          draw.rectangle((110, 180, 402, 332), fill=(255, 255, 255, 255))
-          draw.ellipse((135, 300, 205, 370), fill=(15, 23, 42, 255))
-          draw.ellipse((307, 300, 377, 370), fill=(15, 23, 42, 255))
-          img.save("icon.png", "PNG")
+          node -e '
+          const fs = require("fs");
+          const zlib = require("zlib");
+          const w = 128, h = 128;
+          const raw = Buffer.alloc((w * 4 + 1) * h);
+          for (let y = 0; y < h; y++) {
+            const rowStart = y * (w * 4 + 1);
+            raw[rowStart] = 0;
+            for (let x = 0; x < w; x++) {
+              const i = rowStart + 1 + x * 4;
+              const isCar = x >= 24 && x <= 104 && y >= 52 && y <= 88;
+              const isWheel = ((x - 42) ** 2 + (y - 90) ** 2 <= 100) || ((x - 86) ** 2 + (y - 90) ** 2 <= 100);
+              if (isWheel) {
+                raw[i] = 15; raw[i + 1] = 23; raw[i + 2] = 42; raw[i + 3] = 255;
+              } else if (isCar) {
+                raw[i] = 239; raw[i + 1] = 68; raw[i + 2] = 68; raw[i + 3] = 255;
+              } else {
+                raw[i] = 24; raw[i + 1] = 24; raw[i + 2] = 27; raw[i + 3] = 255;
+              }
+            }
+          }
+          function crc32(buf) {
+            let c = 0xffffffff;
+            for (let i = 0; i < buf.length; i++) {
+              c ^= buf[i];
+              for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+            }
+            return (c ^ 0xffffffff) >>> 0;
+          }
+          function chunk(type, data) {
+            const len = Buffer.alloc(4);
+            len.writeUInt32BE(data.length, 0);
+            const t = Buffer.from(type, "ascii");
+            const crcBuf = Buffer.concat([t, data]);
+            const crc = Buffer.alloc(4);
+            crc.writeUInt32BE(crc32(crcBuf), 0);
+            return Buffer.concat([len, t, data, crc]);
+          }
+          const ihdr = Buffer.alloc(13);
+          ihdr.writeUInt32BE(w, 0);
+          ihdr.writeUInt32BE(h, 4);
+          ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+          const idat = zlib.deflateSync(raw);
+          const png = Buffer.concat([
+            Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+            chunk("IHDR", ihdr),
+            chunk("IDAT", idat),
+            chunk("IEND", Buffer.alloc(0))
+          ]);
+          fs.writeFileSync("icon.png", png);
           '
           mkdir -p www
           printf '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Kerjo</title></head><body style="font-family:sans-serif;text-align:center;padding:40px;"><h3>Membuka http://localhost:8080...</h3><script>setTimeout(function(){window.location.replace("http://localhost:8080");},800);</script></body></html>' > www/index.html
 
-      - name: Build Cordova APK
+      - name: Build APK
         run: |
           npm install -g cordova
           cordova platform add android
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /g' platforms/android/app/src/main/AndroidManifest.xml
-          node -e '
-          const fs = require("fs");
-          const p = "platforms/android/app/src/main/java/com/kerjo/localhost/MainActivity.java";
-          if (fs.existsSync(p)) {
-            let s = fs.readFileSync(p, "utf8");
-            if (!s.includes("android.Manifest")) {
-              s = s.replace("import org.apache.cordova.*;", "import org.apache.cordova.*;\nimport android.Manifest;\nimport android.content.pm.PackageManager;\nimport android.os.Build;\nimport android.os.Bundle;\nimport androidx.core.app.ActivityCompat;\nimport androidx.core.content.ContextCompat;");
-            }
-            if (!s.includes("Manifest.permission.CAMERA")) {
-              s = s.replace("super.onCreate(savedInstanceState);", "super.onCreate(savedInstanceState);\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {\n            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {\n                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 101);\n            }\n        }");
-            }
-            fs.writeFileSync(p, s, "utf8");
-          }
-          '
           cordova build android
 
       - name: Rename and Upload APK
